@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Create group{% endblock %}
+{% block heading %}Bring the table together{% endblock %}
+{% block content %}
+<div class="form-layout"><div class="form-intro"><span class="form-kicker">NEW SHARED TABLE</span><h1>Start a food group</h1><p>Add your crew now. You can invite more people or record a meal any time.</p><div class="tip-card"><strong>Every group is its own little ledger.</strong><span>Expenses, budgets and settlements stay connected to the members you select.</span></div></div>
+<form class="panel-card form-card" method="post">
+  <label class="form-label" for="name">Group name</label><input id="name" name="name" class="form-control mb-3" maxlength="100" placeholder="e.g. Friday lunch crew" required>
+  <label class="form-label" for="description">A little about this group <span class="muted">(optional)</span></label><textarea id="description" name="description" class="form-control mb-3" rows="3" maxlength="300" placeholder="Your favorite place to eat together"></textarea>
+  <div class="form-label">Add members</div>
+  <div class="member-mode-options">
+    <label class="member-mode-option"><input type="radio" name="member_mode" value="existing" checked><span>Choose existing people</span></label>
+    <label class="member-mode-option"><input type="radio" name="member_mode" value="custom"><span>Create names myself</span></label>
+  </div>
+  <div id="existing-member-panel" class="member-mode-panel active">
+    {% if users %}<div class="member-select-list">{% for user in users %}<label class="member-select"><input type="checkbox" name="members" value="{{ user.id }}"><span class="avatar">{{ user.name[:1]|upper }}</span><span>{{ user.name }}</span><span class="checkmark">✓</span></label>{% endfor %}</div>{% else %}<div class="alert alert-info">No people have been created yet. Choose <strong>Create names myself</strong> instead.</div>{% endif %}
+  </div>
+  <div id="custom-member-panel" class="member-mode-panel">
+    <div class="form-label">Member names</div>
+    <div id="custom-member-list" class="custom-member-list">
+      <div class="custom-member-row"><input class="form-control custom-member-name" maxlength="80" placeholder="Enter member name" aria-label="Member name"><button type="button" class="custom-member-remove" aria-label="Remove member" title="Remove member">×</button></div>
+    </div>
+    <button type="button" id="add-custom-member" class="btn btn-soft custom-member-add">＋ Add member</button>
+    <input type="hidden" id="custom_names" name="custom_names" value="">
+  </div>
+  <div class="d-flex justify-content-end gap-2 mt-4"><a class="btn btn-light" href="{{ url_for('groups') }}">Cancel</a><button class="btn btn-primary">Create group <span aria-hidden="true">→</span></button></div>
+</form></div>
+{% endblock %}

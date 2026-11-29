@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Your food money, at a glance{% endblock %}
+{% block content %}
+{% if groups %}
+{% set receipt_url = url_for('add_expense', group_id=groups[0].id) ~ '#receipt-scan' %}
+{% set reminder_url = url_for('settlements', group_id=groups[0].id) ~ '#payment-reminder-form' %}
+{% else %}
+{% set receipt_url = url_for('create_group') %}
+{% set reminder_url = url_for('create_group') %}
+{% endif %}
+<div class="welcome-row"><div><h1>Make room for another bite.</h1><p class="muted">Your groups, shared expenses, and balances — all in one place.</p></div><a href="{{ url_for('groups') }}" class="btn btn-outline-primary">View all groups <span aria-hidden="true">→</span></a></div>
+<div class="row g-3 metric-row">
+  <div class="col-md-4"><div class="metric-card"><div class="metric-label">Tracked together</div><div class="metric-value">{{ total_paise|money }}</div><div class="metric-foot"><span class="metric-icon mint">₹</span> across all groups</div></div></div>
+  <div class="col-md-4"><div class="metric-card"><div class="metric-label">Active groups</div><div class="metric-value">{{ groups|length }}</div><div class="metric-foot"><span class="metric-icon lilac">♧</span> meals in good company</div></div></div>
+  <div class="col-md-4"><div class="metric-card"><div class="metric-label">Expenses logged</div><div class="metric-value">{{ expense_count }}</div><div class="metric-foot"><span class="metric-icon peach">↗</span> every rupee accounted for</div></div></div>
+</div>
+<div class="section-heading"><div><h2>Your groups</h2><p>Pick up where your table left off.</p></div><a href="{{ url_for('create_group') }}" class="text-link">Create a group +</a></div>
+{% if groups %}
+<div class="row g-3">{% for group in groups %}<div class="col-md-6 col-xl-4"><a class="group-card" href="{{ url_for('group_detail', group_id=group.id) }}"><div class="group-card-top"><span class="group-symbol">🍽</span><span class="badge-soft">{{ group.member_count }} people</span></div><h3>{{ group.name }}</h3><p>{{ group.description or 'Good food, shared fairly.' }}</p><div class="group-card-bottom"><span>Spent together</span><strong>{{ group.total_paise|money }}</strong></div>{% if group.budget_paise %}<div class="progress slim-progress"><div class="progress-bar {% if group.total_paise / group.budget_paise > 0.8 %}bg-warning{% endif %}" style="width: {{ [group.total_paise / group.budget_paise * 100, 100]|min }}%"></div></div>{% endif %}</a></div>{% endfor %}</div>
+{% else %}<div class="empty-state"><div class="empty-emoji">🍜</div><h3>No groups just yet</h3><p>Bring your table together and start splitting fairly.</p><a class="btn btn-primary" href="{{ url_for('create_group') }}">Create your first group</a></div>{% endif %}
+<div class="section-heading mt-5"><div><h2>Recent activity</h2><p>The latest bites from all your groups.</p></div></div>
+<div class="panel-card table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Expense</th><th>Group</th><th>Paid by</th><th>Date</th><th class="text-end">Amount</th></tr></thead><tbody>
+{% for expense in recent %}<tr><td><span class="table-icon">🍴</span><strong>{{ expense.title }}</strong><div class="small muted">{{ expense.category }}</div></td><td>{{ expense.group_name }}</td><td>{{ expense.payer_name }}</td><td>{{ expense.created_at[:10] }}</td><td class="text-end fw-semibold">{{ expense.amount_paise|money }}</td></tr>{% else %}<tr><td colspan="5" class="text-center muted py-4">Add an expense to see activity here.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="section-heading mt-5" id="payment-reminders"><div><h2>Payment reminders</h2><p>In-app nudges scheduled for members who owe a group.</p></div>{% if groups %}<a class="text-link" href="{{ reminder_url }}">Schedule reminder +</a>{% endif %}</div>
+<div class="panel-card">
+  {% if reminders %}
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Member</th><th>Group</th><th>Due</th><th>Reminder</th><th></th></tr></thead><tbody>
+  {% for reminder in reminders %}<tr><td><strong>{{ reminder.member_name }}</strong></td><td><a href="{{ url_for('group_detail', group_id=reminder.group_id) }}">{{ reminder.group_name }}</a></td><td><span class="{% if reminder.due_date < today %}text-danger fw-semibold{% else %}muted{% endif %}">{% if reminder.due_date < today %}Overdue · {% else %}Due · {% endif %}{{ reminder.due_date }}</span></td><td>{{ reminder.note or 'Payment follow-up' }}</td><td class="text-end"><form method="post" action="{{ url_for('dismiss_payment_reminder', group_id=reminder.group_id, reminder_id=reminder.id) }}"><button class="btn btn-sm btn-outline-primary">Mark done</button></form></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-inline">No active reminders.{% if groups %} <a href="{{ reminder_url }}">Schedule an in-app reminder</a>.{% else %} Create a group to schedule reminders.{% endif %}</div>{% endif %}
+</div>
+<div class="section-heading mt-5"><div><h2>Smart Splitora tools</h2><p>More ways to keep group spending simple.</p></div></div>
+<div class="smart-feature-grid">
+  <div class="smart-feature-card"><span class="feature-icon mint">↗</span><div><strong>Smart debt simplification</strong><p>Greedy and exact settlement plans.</p></div><span class="feature-status available">Available</span></div>
+  <div class="smart-feature-card"><span class="feature-icon peach">🍽</span><div><strong>Item-based splitting</strong><p>Split individual dishes and shared items.</p></div><span class="feature-status available">Available</span></div>
+  <div class="smart-feature-card"><span class="feature-icon lilac">%</span><div><strong>Flexible splitting</strong><p>Equal, unequal, and percentage shares.</p></div><span class="feature-status available">Available</span></div>
+  <div class="smart-feature-card"><span class="feature-icon mint">◎</span><div><strong>Group budgets</strong><p>Track spending against a group limit.</p></div><span class="feature-status available">Available</span></div>
+  <div class="smart-feature-card"><span class="feature-icon peach">↗</span><div><strong>Spending analytics</strong><p>Explore categories and member rankings.</p></div><span class="feature-status available">Available</span></div>
+  <a class="smart-feature-card smart-feature-link" href="{{ receipt_url }}"><span class="feature-icon lilac">▤</span><div><strong>Receipt scanning</strong><p>Scan receipts locally and prefill an expense.</p></div><span class="feature-status available">Available</span></a>
+  <a class="smart-feature-card smart-feature-link" href="{{ reminder_url }}"><span class="feature-icon mint">◷</span><div><strong>Payment reminders</strong><p>Schedule and track in-app payment follow-ups.</p></div><span class="feature-status available">Available</span></a>
+  <div class="smart-feature-card"><span class="feature-icon peach">$</span><div><strong>Multi-currency</strong><p>Track trips and expenses in multiple currencies.</p></div><span class="feature-status coming">Coming soon</span></div>
+  <div class="smart-feature-card"><span class="feature-icon lilac">✓</span><div><strong>Settlement history</strong><p>Review real payments recorded in each group.</p></div><span class="feature-status available">Available</span></div>
+</div>
+{% endblock %}

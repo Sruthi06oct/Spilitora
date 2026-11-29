@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}People{% endblock %}
+{% block heading %}Your dining companions{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><h1>People</h1><p class="muted">Add friends once, then bring them into any group.</p></div></div>
+<div class="row g-4"><div class="col-lg-5"><form class="panel-card form-card" method="post" action="{{ url_for('create_user') }}"><h2 class="panel-title">Add someone new</h2><label class="form-label" for="person-name">Their name</label><div class="input-group"><input id="person-name" name="name" class="form-control" maxlength="80" placeholder="e.g. Sam" required><button class="btn btn-primary">Add person</button></div><p class="form-hint">Names are unique so your ledgers stay clear.</p></form></div><div class="col-lg-7"><div class="panel-card"><div class="panel-header"><h2 class="panel-title">Everyone at the table</h2><span class="badge-soft">{{ users|length }} people</span></div><div class="people-list">{% for user in users %}<div class="person-row"><span class="avatar">{{ user.name[:1]|upper }}</span><strong>{{ user.name }}</strong><span class="muted person-added">Added {{ user.created_at[:10] }}</span><form method="post" action="{{ url_for('remove_user', user_id=user.id) }}" data-confirm="Remove {{ user.name }} from Splitora?"><button type="submit" class="btn btn-sm btn-outline-danger person-remove">Remove</button></form></div>{% else %}<p class="muted mb-0">No people yet. Add the first person to get started.</p>{% endfor %}</div></div></div></div>
+{% endblock %}

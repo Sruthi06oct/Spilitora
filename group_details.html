@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }}{% endblock %}
+{% block heading %}{{ group.name }}{% endblock %}
+{% block content %}
+<div class="group-hero"><div><a class="back-link" href="{{ url_for('groups') }}">← All groups</a><h1>{{ group.name }}</h1><p>{{ group.description or 'Good food, shared fairly.' }}</p><div class="hero-meta"><span>♙ {{ members|length }} members</span><span>◷ Started {{ group.created_at[:10] }}</span></div></div><div class="group-actions"><form method="post" action="{{ url_for('delete_group', group_id=group.id) }}" data-confirm="Delete {{ group.name }} and permanently remove its expenses, settlements, members, and budget? This cannot be undone."><button type="submit" class="btn btn-outline-danger">Delete group</button></form><a class="btn btn-primary" href="{{ url_for('add_expense', group_id=group.id) }}">＋ Add expense</a></div></div>
+<div class="quick-links"><a href="{{ url_for('analytics', group_id=group.id) }}">Analytics <span>↗</span></a><a href="{{ url_for('settlements', group_id=group.id) }}">Settle up <span>↗</span></a></div>
+<div class="row g-3 mb-4"><div class="col-md-6"><div class="metric-card"><div class="metric-label">Total group spending</div><div class="metric-value">{{ (expenses|sum(attribute='amount_paise'))|money }}</div><div class="metric-foot">Across {{ expenses|length }} recorded expenses</div></div></div><div class="col-md-6"><div class="metric-card"><div class="metric-label">Budget health</div>{% if budget %}{% set spent = expenses|sum(attribute='amount_paise') %}{% set pct = spent / budget * 100 %}<div class="metric-value">{{ budget|money }}</div><div class="progress mt-3"><div class="progress-bar {% if pct > 100 %}bg-danger{% elif pct > 80 %}bg-warning{% endif %}" style="width: {{ [pct,100]|min }}%"></div></div><div class="metric-foot">{{ spent|money }} spent · {{ (budget-spent)|money }} remaining · {{ '%.0f'|format(pct) }}% used</div>{% if pct > 80 %}<div class="budget-warning">You're over 80% of your budget.</div>{% endif %}{% else %}<div class="metric-value">Not set</div><div class="metric-foot">Set a budget to keep the group's spending on track.</div>{% endif %}</div></div></div>
+<div class="row g-4"><div class="col-xl-8"><div class="panel-card"><div class="panel-header"><div><h2 class="panel-title">Expense history</h2><p class="muted mb-0">The latest shared meals and purchases.</p></div><a class="text-link" href="{{ url_for('add_expense', group_id=group.id) }}">Add expense +</a></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Expense</th><th>Paid by</th><th>Split</th><th>Date</th><th class="text-end">Amount</th></tr></thead><tbody>{% for expense in expenses %}<tr><td><strong>{{ expense.title }}</strong><div class="small muted">{{ expense.category }}{% if expense.has_receipt %} · <a href="{{ url_for('view_expense_receipt', group_id=group.id, expense_id=expense.id) }}" target="_blank" rel="noopener">View receipt</a>{% endif %}</div></td><td>{{ expense.payer_name }}</td><td><span class="badge-soft">{{ expense.split_method|title }}</span></td><td>{{ expense.created_at[:10] }}</td><td class="text-end fw-semibold">{{ expense.amount_paise|money }}</td></tr>{% else %}<tr><td colspan="5" class="text-center muted py-4">Nothing logged yet. Add the first shared expense.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="panel-card mt-4"><div class="panel-header"><div><h2 class="panel-title">Set a group budget</h2><p class="muted mb-0">Get a heads-up as the group approaches its limit.</p></div></div><form class="inline-form" method="post" action="{{ url_for('set_budget', group_id=group.id) }}"><div class="input-group"><span class="input-group-text">₹</span><input type="number" step="0.01" min="0.01" name="budget" class="form-control" placeholder="Monthly budget" required></div><button class="btn btn-outline-primary">Save budget</button></form></div></div>
+<div class="col-xl-4"><div class="panel-card"><div class="panel-header"><div><h2 class="panel-title">Members & balances</h2><p class="muted mb-0">Net balance after shared expenses.</p></div></div><div class="balance-list">{% for member in members %}{% set balance = balances[member.id] %}<div class="balance-row"><span class="avatar">{{ member.name[:1]|upper }}</span><div class="balance-person"><strong>{{ member.name }}</strong><small>{% if balance > 0 %}gets back{% elif balance < 0 %}owes the group{% else %}all settled{% endif %}</small></div><strong class="{% if balance > 0 %}positive{% elif balance < 0 %}negative{% else %}muted{% endif %}">{{ balance|abs|money }}</strong></div>{% endfor %}</div><a class="btn btn-soft w-100 mt-3" href="{{ url_for('settlements', group_id=group.id) }}">See settlement plan →</a></div>
+</div></div>
+<div class="panel-card mt-4 member-management-panel">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">Add a member</h2>
+      <p class="muted mb-0">Add someone from People or create a new person for this group.</p>
+    </div>
+  </div>
+  <div class="member-management-grid">
+    <section class="member-management-option">
+      <h3 class="member-management-title">Add an existing person</h3>
+      {% if available_users %}
+      <form method="post" action="{{ url_for('add_member', group_id=group.id) }}">
+        <label class="form-label" for="existing-member-id">Choose a person</label>
+        <div class="input-group">
+          <select id="existing-member-id" class="form-select" name="user_id" required>
+            <option value="">Select an existing person</option>
+            {% for user in available_users %}<option value="{{ user.id }}">{{ user.name }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-outline-primary">Add member</button>
+        </div>
+      </form>
+      {% else %}
+      <p class="form-hint mb-0">Everyone in People is already in this group.</p>
+      {% endif %}
+    </section>
+    <section class="member-management-option">
+      <h3 class="member-management-title">Or add a new person</h3>
+      <form method="post" action="{{ url_for('add_member', group_id=group.id) }}">
+        <label class="form-label" for="new-member-name">Name</label>
+        <div class="input-group">
+          <input id="new-member-name" name="name" class="form-control" maxlength="80" placeholder="Enter their name" required>
+          <button class="btn btn-primary">＋ Add member</button>
+        </div>
+      </form>
+    </section>
+  </div>
+  {% if members|length > 1 %}
+  <section class="member-removal-section">
+    <h3 class="member-management-title">Members in this group</h3>
+    <div class="member-remove-list">
+      {% for member in members %}
+      <form class="member-remove-row" method="post" action="{{ url_for('remove_member', group_id=group.id, user_id=member.id) }}" data-confirm="Remove {{ member.name }} from this group?">
+        <span>{{ member.name }}</span>
+        <button class="btn btn-sm btn-outline-danger">Remove</button>
+      </form>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+<div class="panel-card mt-4 debt-graph-panel">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">Settlement network</h2>
+      <p class="muted mb-0">Arrows show who pays whom. Exact amounts are listed below.</p>
+    </div>
+    <span class="count-pill">{{ graph_edges|length }} suggested payments</span>
+  </div>
+  <div class="debt-graph-legend">
+    <span><i class="legend-dot debtor"></i>Owes</span>
+    <span><i class="legend-dot creditor"></i>Gets back</span>
+    <span><i class="legend-dot settled"></i>Settled</span>
+  </div>
+  <div class="debt-graph-scroll"><svg id="debt-graph-svg" role="img" aria-label="Settlement network graph"></svg></div>
+  <div class="debt-graph-details">
+    <section class="debt-graph-balance-panel" aria-label="Member balances">
+      <h3 class="debt-graph-section-title">Member balances</h3>
+      <div id="debt-graph-balances" class="debt-graph-balances"></div>
+    </section>
+    <section class="debt-graph-payment-panel" aria-label="Suggested payments">
+      <h3 class="debt-graph-section-title">Suggested payments</h3>
+      <ol id="debt-graph-transfers" class="debt-graph-transfers"></ol>
+    </section>
+  </div>
+  <script type="application/json" id="debt-graph-data">{{ {"nodes": graph_nodes, "edges": graph_edges}|tojson }}</script>
+</div>
+{% endblock %}

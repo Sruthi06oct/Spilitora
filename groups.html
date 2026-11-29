@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Groups{% endblock %}
+{% block heading %}The people you share meals with{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><h1>My groups</h1><p class="muted">Keep every shared meal and its balance in one place.</p></div><a class="btn btn-primary" href="{{ url_for('create_group') }}">＋ Create group</a></div>
+<div class="row g-3">{% for group in groups %}<div class="col-md-6 col-xl-4"><a class="group-card" href="{{ url_for('group_detail', group_id=group.id) }}"><div class="group-card-top"><span class="group-symbol">🍽</span><span class="badge-soft">{{ group.member_count }} members</span></div><h3>{{ group.name }}</h3><p>{{ group.description or 'Good food, shared fairly.' }}</p><div class="group-card-bottom"><span>Total expenses</span><strong>{{ group.total_paise|money }}</strong></div></a></div>{% else %}<div class="col-12"><div class="empty-state"><h3>Your next meal deserves a group</h3><a class="btn btn-primary mt-2" href="{{ url_for('create_group') }}">Create a group</a></div></div>{% endfor %}</div>
+{% endblock %}
